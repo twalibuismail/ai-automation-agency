@@ -6,14 +6,18 @@ This file provides guidance for AI assistants (Claude and others) working in thi
 
 ## Project Overview
 
-**ai-automation-agency** is a Python project for learning and building autonomous AI agents from scratch using Anthropic Claude. It is deliberately framework-free — no LangChain, no CrewAI, no AutoGen — so every layer of agent behaviour is visible and understandable.
+**ai-automation-agency** is a Python project for learning and building autonomous AI agents in two complementary ways:
 
-The repo is structured as a **progressive learning path**: each `examples/` directory is a standalone runnable script that builds on the previous one.
+1. **From scratch** (`examples/`) — no framework, every layer is visible and understandable
+2. **With the Anthropic Agent SDK** (`customer_service/`) — production-ready, minimal boilerplate
+
+The repo is structured as a **progressive learning path**. Start with `examples/` to understand the fundamentals, then move to `customer_service/` to see how the Agent SDK abstracts the same concepts.
 
 ---
 
 ## Tech Stack
 
+### From-Scratch Foundations (`examples/`)
 | Layer | Choice | Why |
 |---|---|---|
 | Language | Python 3.11+ | Best async support, modern type hints |
@@ -25,6 +29,14 @@ The repo is structured as a **progressive learning path**: each `examples/` dire
 | Retry | tenacity | Explicit, readable backoff |
 | Logging | structlog | Structured, machine-readable logs |
 | Terminal UI | rich | Pretty agent traces for learning |
+
+### Agent SDK Layer (`customer_service/`)
+| Layer | Choice | Why |
+|---|---|---|
+| Agent framework | `claude-agent-sdk` | Official SDK — handles tool loop, MCP, permissions |
+| Custom tools | `@tool` decorator + `create_sdk_mcp_server` | Plugs any async function into the agent as a tool |
+| Async runtime | `anyio` | Required by the Agent SDK (replaces `asyncio.run`) |
+| Model (default) | `claude-sonnet-4-6` | Best speed/quality balance for customer service |
 
 ---
 
@@ -40,7 +52,7 @@ ai-automation-agency/
 ├── pyproject.toml            # Single source of truth: deps + ruff + mypy + pytest
 │
 ├── src/
-│   └── agency/               # Main package — import as `from agency.X import Y`
+│   └── agency/               # From-scratch package — import as `from agency.X import Y`
 │       ├── config.py         # Pydantic Settings — validates env vars at startup
 │       ├── models.py         # Model name constants
 │       ├── agents/
@@ -49,7 +61,7 @@ ai-automation-agency/
 │       ├── tools/
 │       │   ├── definition.py # ToolDefinition dataclass
 │       │   ├── registry.py   # ToolRegistry: register + dispatch tools
-│       │   └── builtins/     # calculator, web_search, read_file
+│       │   └── builtins/     # calculator, web_search, datetime
 │       ├── memory/
 │       │   ├── short_term.py # ConversationHistory (in-memory)
 │       │   └── long_term.py  # VectorMemory (ChromaDB)
@@ -58,13 +70,34 @@ ai-automation-agency/
 │       └── workflows/
 │           └── pipeline.py   # Pipeline: sequential + parallel agent execution
 │
-├── examples/
+├── examples/                 # From-scratch learning path (no framework)
 │   ├── 01_hello_agent/       # Single LLM call, no tools
 │   ├── 02_tool_use/          # Agent with tools (calculator)
 │   ├── 03_react_loop/        # Full ReAct loop with multiple tool calls
 │   ├── 04_memory/            # Conversation history + ChromaDB RAG
 │   ├── 05_multi_agent/       # Supervisor delegates to worker agents
 │   └── 06_real_workflow/     # End-to-end: research assistant
+│
+├── customer_service/         # Agent SDK project: e-commerce customer service
+│   ├── README.md
+│   ├── data/
+│   │   ├── orders.json       # Mock order database
+│   │   ├── faq.json          # FAQ knowledge base
+│   │   └── tickets.json      # Support tickets (written at runtime)
+│   ├── src/customer_service/
+│   │   ├── agent.py          # Main agent: system prompt + all tools
+│   │   └── tools/
+│   │       ├── orders.py     # @tool: lookup_order
+│   │       ├── faq.py        # @tool: search_faq
+│   │       ├── tickets.py    # @tool: create_support_ticket
+│   │       └── escalation.py # @tool: escalate_to_human
+│   └── examples/
+│       ├── 01_basic_query.py       # query() — simplest Agent SDK call
+│       ├── 02_order_lookup.py      # ClaudeSDKClient + custom tool
+│       ├── 03_faq_knowledge_base.py # FAQ search (lightweight RAG)
+│       ├── 04_multi_language.py    # Auto language detection
+│       ├── 05_escalation.py        # Escalation + PostToolUse hooks
+│       └── 06_full_workflow.py     # Full production agent + usage tracking
 │
 ├── tests/
 │   ├── conftest.py           # Shared fixtures (mock LLM, temp DB)
@@ -103,8 +136,7 @@ python -c "from agency.config import settings; print('Model:', settings.model)"
 
 ## Running Examples
 
-Each example is self-contained — just run it directly:
-
+### From-scratch examples
 ```bash
 python examples/01_hello_agent/run.py
 python examples/02_tool_use/run.py
@@ -112,6 +144,16 @@ python examples/03_react_loop/run.py
 python examples/04_memory/run.py
 python examples/05_multi_agent/run.py
 python examples/06_real_workflow/run.py
+```
+
+### Customer service (Agent SDK)
+```bash
+python customer_service/examples/01_basic_query.py
+python customer_service/examples/02_order_lookup.py
+python customer_service/examples/03_faq_knowledge_base.py
+python customer_service/examples/04_multi_language.py
+python customer_service/examples/05_escalation.py
+python customer_service/examples/06_full_workflow.py
 ```
 
 ---
