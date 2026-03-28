@@ -1,0 +1,75 @@
+{
+  "orders": [
+    {
+      "order_id": "ORD-1001",
+      "customer_name": "Alice Johnson",
+      "customer_email": "alice@example.com",
+      "status": "delivered",
+      "items": [
+        {"name": "Wireless Headphones", "qty": 1, "price": 79.99},
+        {"name": "Phone Case", "qty": 2, "price": 12.99}
+      ],
+      "total": 105.97,
+      "placed_at": "2026-03-20",
+      "delivered_at": "2026-03-24",
+      "tracking": "TRK-88821"
+    },
+    {
+      "order_id": "ORD-1002",
+      "customer_name": "Bob Martinez",
+      "customer_email": "bob@example.com",
+      "status": "in_transit",
+      "items": [
+        {"name": "USB-C Hub", "qty": 1, "price": 49.99}
+      ],
+      "total": 49.99,
+      "placed_at": "2026-03-25",
+      "delivered_at": null,
+      "tracking": "TRK-88956",
+      "estimated_delivery": "2026-03-30"
+    },
+    {
+      "order_id": "ORD-1003",
+      "customer_name": "Chen Wei",
+      "customer_email": "chen@example.com",
+      "status": "processing",
+      "items": [
+        {"name": "Mechanical Keyboard", "qty": 1, "price": 129.99},
+        {"name": "Mouse Pad XL", "qty": 1, "price": 24.99}
+      ],
+      "total": 154.98,
+      "placed_at": "2026-03-27",
+      "delivered_at": null,
+      "tracking": null,
+      "estimated_delivery": "2026-04-02"
+    },
+    {
+      "order_id": "ORD-1004",
+      "customer_name": "Fatima Al-Rashid",
+      "customer_email": "fatima@example.com",
+      "status": "cancelled",
+      "items": [
+        {"name": "Smart Watch Band", "qty": 1, "price": 34.99}
+      ],
+      "total": 34.99,
+      "placed_at": "2026-03-22",
+      "cancelled_at": "2026-03-23",
+      "refund_status": "refunded",
+      "refund_amount": 34.99
+    },
+    {
+      "order_id": "ORD-1005",
+      "customer_name": "Maria Garcia",
+      "customer_email": "maria@example.com",
+      "status": "return_requested",
+      "items": [
+        {"name": "Bluetooth Speaker", "qty": 1, "price": 89.99}
+      ],
+      "total": 89.99,
+      "placed_at": "2026-03-15",
+      "delivered_at": "2026-03-19",
+      "return_reason": "defective",
+      "return_status": "label_sent"
+    }
+  ]
+}

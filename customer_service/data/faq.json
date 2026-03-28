@@ -1,0 +1,76 @@
+{
+  "faqs": [
+    {
+      "id": "faq-001",
+      "category": "shipping",
+      "question": "How long does standard shipping take?",
+      "answer": "Standard shipping takes 3–5 business days. Express shipping (1–2 business days) is available for an additional fee at checkout. Free standard shipping on all orders over $50."
+    },
+    {
+      "id": "faq-002",
+      "category": "shipping",
+      "question": "Do you ship internationally?",
+      "answer": "Yes, we ship to over 40 countries. International shipping takes 7–14 business days. Customs duties and taxes may apply and are the customer's responsibility."
+    },
+    {
+      "id": "faq-003",
+      "category": "returns",
+      "question": "What is your return policy?",
+      "answer": "We offer a 30-day hassle-free return policy. Items must be unused and in original packaging. To start a return, visit your order history or contact support. Refunds are processed within 5–7 business days."
+    },
+    {
+      "id": "faq-004",
+      "category": "returns",
+      "question": "How do I return a defective product?",
+      "answer": "For defective products, contact support with your order number and a photo of the defect. We will send a prepaid return label and ship a replacement at no cost. Defective item returns are accepted up to 90 days from purchase."
+    },
+    {
+      "id": "faq-005",
+      "category": "payments",
+      "question": "What payment methods do you accept?",
+      "answer": "We accept Visa, Mastercard, American Express, PayPal, Apple Pay, and Google Pay. All transactions are secured with 256-bit SSL encryption."
+    },
+    {
+      "id": "faq-006",
+      "category": "payments",
+      "question": "When will I be charged?",
+      "answer": "Your card is charged immediately when you place the order. For pre-orders, you are charged when the item ships."
+    },
+    {
+      "id": "faq-007",
+      "category": "account",
+      "question": "How do I reset my password?",
+      "answer": "Click 'Forgot Password' on the login page and enter your email. You will receive a reset link within 5 minutes. Check your spam folder if you do not see it."
+    },
+    {
+      "id": "faq-008",
+      "category": "account",
+      "question": "Can I change my email address?",
+      "answer": "Yes, go to Account Settings > Personal Information > Edit Email. You will need to verify the new email address. Note: your order history and saved addresses will carry over to the new email."
+    },
+    {
+      "id": "faq-009",
+      "category": "orders",
+      "question": "Can I cancel my order?",
+      "answer": "Orders can be cancelled within 1 hour of placing them. After that, the order enters processing and cannot be cancelled. If your order has shipped, you can return it once delivered."
+    },
+    {
+      "id": "faq-010",
+      "category": "orders",
+      "question": "Can I change my shipping address after ordering?",
+      "answer": "Address changes are possible within 30 minutes of placing the order. Contact support immediately with your order number and new address. Once the order ships, address changes are not possible."
+    },
+    {
+      "id": "faq-011",
+      "category": "warranty",
+      "question": "What warranty do your products come with?",
+      "answer": "All electronics come with a 1-year manufacturer warranty. Extended warranty (2 or 3 years) can be purchased at checkout. Warranty covers manufacturing defects but not physical damage or water damage."
+    },
+    {
+      "id": "faq-012",
+      "category": "warranty",
+      "question": "How do I make a warranty claim?",
+      "answer": "Contact support with your order number, proof of purchase, and a description of the issue. Our team will diagnose the problem and arrange a repair or replacement within 5 business days."
+    }
+  ]
+}
