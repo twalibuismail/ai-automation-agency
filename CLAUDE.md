@@ -6,12 +6,25 @@ This file provides guidance for AI assistants (Claude and others) working in thi
 
 ## Project Overview
 
-**ai-automation-agency** is a framework for building, orchestrating, and deploying autonomous AI agents. It provides:
+**ai-automation-agency** is a Python project for learning and building autonomous AI agents from scratch using Anthropic Claude. It is deliberately framework-free — no LangChain, no CrewAI, no AutoGen — so every layer of agent behaviour is visible and understandable.
 
-- Reusable agent primitives (LLM calls, tool use, memory, planning)
-- An orchestration layer for multi-agent workflows
-- Connectors to external services (APIs, databases, messaging platforms)
-- Deployment infrastructure for running agents as services
+The repo is structured as a **progressive learning path**: each `examples/` directory is a standalone runnable script that builds on the previous one.
+
+---
+
+## Tech Stack
+
+| Layer | Choice | Why |
+|---|---|---|
+| Language | Python 3.11+ | Best async support, modern type hints |
+| LLM | Anthropic Claude (`claude-sonnet-4-6`) | Best tool use and instruction following |
+| Validation | Pydantic v2 | Auto-generates JSON schemas for tool definitions |
+| Vector store | ChromaDB (embedded) | Runs in-process, no server needed |
+| Database | SQLite via `sqlite-utils` | Zero-config persistence |
+| HTTP client | httpx | Async-native |
+| Retry | tenacity | Explicit, readable backoff |
+| Logging | structlog | Structured, machine-readable logs |
+| Terminal UI | rich | Pretty agent traces for learning |
 
 ---
 
@@ -19,220 +32,223 @@ This file provides guidance for AI assistants (Claude and others) working in thi
 
 ```
 ai-automation-agency/
-├── CLAUDE.md                  # This file
-├── README.md                  # Human-facing project overview
-├── .env.example               # Required environment variables (never commit .env)
+├── CLAUDE.md
+├── README.md
+├── .env.example              # Copy to .env and fill in ANTHROPIC_API_KEY
 ├── .gitignore
+├── .pre-commit-config.yaml
+├── pyproject.toml            # Single source of truth: deps + ruff + mypy + pytest
 │
-├── src/                       # Application source code
-│   ├── agents/                # Individual agent definitions
-│   │   ├── base.ts            # BaseAgent class all agents extend
-│   │   └── ...
-│   ├── tools/                 # Tool definitions callable by agents
-│   ├── workflows/             # Multi-agent workflow orchestration
-│   ├── connectors/            # External service integrations
-│   ├── memory/                # Short-term and long-term memory backends
-│   └── index.ts               # Main entrypoint
+├── src/
+│   └── agency/               # Main package — import as `from agency.X import Y`
+│       ├── config.py         # Pydantic Settings — validates env vars at startup
+│       ├── models.py         # Model name constants
+│       ├── agents/
+│       │   ├── base.py       # BaseAgent: the ReAct loop
+│       │   └── types.py      # AgentResult, AgentError
+│       ├── tools/
+│       │   ├── definition.py # ToolDefinition dataclass
+│       │   ├── registry.py   # ToolRegistry: register + dispatch tools
+│       │   └── builtins/     # calculator, web_search, read_file
+│       ├── memory/
+│       │   ├── short_term.py # ConversationHistory (in-memory)
+│       │   └── long_term.py  # VectorMemory (ChromaDB)
+│       ├── connectors/
+│       │   └── llm.py        # LLMClient wrapping AsyncAnthropic
+│       └── workflows/
+│           └── pipeline.py   # Pipeline: sequential + parallel agent execution
 │
-├── tests/                     # Test suite (mirrors src/ structure)
-│   ├── agents/
-│   ├── tools/
-│   └── workflows/
+├── examples/
+│   ├── 01_hello_agent/       # Single LLM call, no tools
+│   ├── 02_tool_use/          # Agent with tools (calculator)
+│   ├── 03_react_loop/        # Full ReAct loop with multiple tool calls
+│   ├── 04_memory/            # Conversation history + ChromaDB RAG
+│   ├── 05_multi_agent/       # Supervisor delegates to worker agents
+│   └── 06_real_workflow/     # End-to-end: research assistant
 │
-├── scripts/                   # One-off utility and migration scripts
-├── docs/                      # Architecture documentation and ADRs
-├── docker/                    # Dockerfiles and compose files
-└── .github/
-    └── workflows/             # CI/CD pipelines
+├── tests/
+│   ├── conftest.py           # Shared fixtures (mock LLM, temp DB)
+│   ├── unit/                 # No API key needed
+│   └── integration/          # Requires ANTHROPIC_API_KEY
+│
+└── data/                     # Runtime data — gitignored
+    ├── agency.db             # SQLite database
+    └── chroma/               # ChromaDB vector index
 ```
 
 ---
 
-## Development Workflow
-
-### Setup
+## Setup
 
 ```bash
-# Install dependencies
-npm install          # or: pnpm install / yarn install
+# 1. Create and activate a virtual environment
+python -m venv .venv
+source .venv/bin/activate      # Windows: .venv\Scripts\activate
 
-# Copy environment config
+# 2. Install the package and dev dependencies
+pip install -e ".[dev]"
+
+# 3. Copy environment config and add your API key
 cp .env.example .env
-# Fill in required API keys and secrets in .env
+# Edit .env → set ANTHROPIC_API_KEY=sk-ant-...
 
-# Run in development mode
-npm run dev
+# 4. Install pre-commit hooks
+pre-commit install
+
+# 5. Verify setup
+python -c "from agency.config import settings; print('Model:', settings.model)"
 ```
 
-### Running Tests
+---
+
+## Running Examples
+
+Each example is self-contained — just run it directly:
 
 ```bash
-npm test             # Run full test suite
-npm run test:watch   # Watch mode during development
-npm run test:unit    # Unit tests only
-npm run test:e2e     # End-to-end tests (requires live API keys)
+python examples/01_hello_agent/run.py
+python examples/02_tool_use/run.py
+python examples/03_react_loop/run.py
+python examples/04_memory/run.py
+python examples/05_multi_agent/run.py
+python examples/06_real_workflow/run.py
 ```
 
-### Linting and Formatting
+---
+
+## Development Commands
 
 ```bash
-npm run lint         # Check for lint errors
-npm run lint:fix     # Auto-fix lint errors
-npm run format       # Format with Prettier
-```
+# Tests (unit — no API key needed)
+pytest tests/unit/
 
-### Building
+# Tests (integration — needs ANTHROPIC_API_KEY in .env)
+pytest tests/integration/
 
-```bash
-npm run build        # Compile TypeScript to dist/
-npm run typecheck    # Type-check without emitting
+# All tests with coverage
+pytest
+
+# Lint
+ruff check .
+
+# Format
+ruff format .
+
+# Type check
+mypy src/
+
+# Lint + format + type check in one go
+ruff check . && ruff format . && mypy src/
 ```
 
 ---
 
 ## Branching and Commit Conventions
 
-### Branches
-
-| Pattern | Purpose |
+| Branch pattern | Purpose |
 |---|---|
-| `main` | Production-ready code; protected, requires PR |
-| `develop` | Integration branch for features |
-| `feature/<slug>` | New feature development |
+| `main` | Production-ready; protected |
+| `develop` | Integration branch |
+| `feature/<slug>` | New features |
 | `fix/<slug>` | Bug fixes |
-| `chore/<slug>` | Non-code changes (deps, config, docs) |
-| `claude/<slug>` | AI-assistant-generated branches |
+| `claude/<slug>` | AI-assistant branches |
 
-### Commit Messages
-
-Follow [Conventional Commits](https://www.conventionalcommits.org/):
+Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/):
 
 ```
-<type>(<scope>): <short description>
-
-[optional body]
-
-[optional footer]
-```
-
-Types: `feat`, `fix`, `docs`, `chore`, `refactor`, `test`, `perf`, `ci`
-
-Examples:
-```
-feat(agents): add retry logic with exponential backoff
-fix(connectors): handle rate limit errors from OpenAI
-docs(claude): update CLAUDE.md with workflow conventions
+feat(agents): add retry on rate limit errors
+fix(memory): handle empty ChromaDB query results
+docs(claude): update CLAUDE.md with setup instructions
 ```
 
 ---
 
 ## Code Conventions
 
-### Language and Runtime
+### Python Style
+- Python 3.11+ syntax — use `X | Y` unions, `match` statements, `asyncio.TaskGroup`
+- All public functions and classes must have type annotations
+- `strict = true` in mypy — no implicit `Any`
+- Line length: 100 characters (configured in `pyproject.toml`)
+- `ruff` handles both linting and formatting — do not use black or flake8
 
-- **Primary language**: TypeScript (strict mode enabled)
-- **Runtime**: Node.js 20+
-- **Package manager**: npm (lock file committed)
+### Package Design
+- All agents extend `BaseAgent` — never call `AsyncAnthropic` directly in business logic
+- Tool definitions live in `src/agency/tools/` — one file per tool
+- Model names come from `agency.models` constants — never hardcode strings
+- Environment config comes from `agency.config.settings` — never call `os.getenv` directly
 
-### TypeScript Rules
-
-- `strict: true` is always enabled — no `any` without explicit justification
-- Prefer `interface` over `type` for object shapes
-- Prefer named exports over default exports
-- Use `zod` for runtime validation of external data (API responses, env vars)
-
-### Agent Design Patterns
-
-- All agents **must** extend `BaseAgent` — never instantiate LLM clients directly in business logic
-- Tool definitions live in `src/tools/` — one file per tool, exported as a `ToolDefinition` object
-- Agent state is immutable per invocation; side effects go through explicit connectors
-- Avoid hardcoding model names — reference them from a central `models.ts` config file
+### Async
+- All I/O-bound operations are `async` — LLM calls, DB queries, HTTP requests
+- Use `asyncio.TaskGroup` for parallel agent execution (Python 3.11+)
+- Entry points use `asyncio.run(main())`
 
 ### Error Handling
-
-- Wrap all external I/O (API calls, DB queries, file ops) in try/catch
-- Use typed error classes (`AgentError`, `ToolError`, `ConnectorError`) rather than raw `Error`
-- Never swallow errors silently — log and rethrow or return a typed `Result<T, E>`
-
-### Environment Variables
-
-- All required env vars must be documented in `.env.example` with a comment
-- Validate env vars at startup using `zod` — fail fast if required vars are missing
-- Never commit `.env` or any file containing real secrets
+- Use typed exception classes: `AgentError`, `ToolError`
+- Never swallow exceptions silently
+- Wrap all external API calls with `tenacity` retry decorators
 
 ### Testing
-
-- Unit tests use **Vitest** (or Jest if already configured)
-- Mock all external API calls — tests must not require live credentials
-- Test files sit next to source files as `*.test.ts` **or** in a mirrored `tests/` directory
-- Minimum coverage target: **80%** for `src/agents/` and `src/tools/`
+- Unit tests mock the LLM using `respx` — no real API calls
+- Integration tests are in `tests/integration/` and require `ANTHROPIC_API_KEY`
+- Use `pytest-asyncio` with `asyncio_mode = "auto"` (already configured)
 
 ---
 
-## Key Architectural Decisions
+## Key Patterns
 
-### LLM Provider Abstraction
+### ReAct Loop (core of BaseAgent)
 
-All LLM calls go through a provider-agnostic `LLMClient` interface. Concrete implementations live in `src/connectors/llm/`. This allows swapping providers (Anthropic, OpenAI, etc.) without touching agent logic.
+```
+user message
+     │
+     ▼
+ LLM call ──► stop_reason == "end_turn"? ──► return final text
+     ▲                 │ no
+     │                 ▼
+     │         execute tool calls
+     │                 │
+     └─── append tool_results to messages
+```
 
-### Tool Calling
+### Tool Definition Pattern
 
-Tools are defined as `ToolDefinition` objects with a JSON Schema input spec and a typed async handler. The orchestrator handles the tool call loop automatically — individual agents do not manage `tool_use` / `tool_result` message threading themselves.
+```python
+from pydantic import BaseModel, Field
+from agency.tools.definition import ToolDefinition
 
-### Memory
+class CalculatorInput(BaseModel):
+    expression: str = Field(description="A valid Python math expression, e.g. '2 + 2 * 10'")
 
-- **Short-term**: Conversation history stored in-memory per agent invocation
-- **Long-term**: Vector store backed memory (configurable backend: Pinecone, pgvector, in-memory)
-- Agents access memory through the `MemoryManager` abstraction, never directly
+async def calculate(inp: CalculatorInput) -> str:
+    return str(eval(inp.expression))  # noqa: S307 (safe in controlled context)
 
-### Workflow Orchestration
-
-Multi-agent workflows are defined as directed acyclic graphs (DAGs) in `src/workflows/`. Each node is an agent invocation; edges define data flow. The orchestrator handles sequencing, parallelism, and error propagation.
+calculator_tool = ToolDefinition(
+    name="calculator",
+    description="Evaluate a mathematical expression and return the result.",
+    input_model=CalculatorInput,
+    handler=calculate,
+)
+```
 
 ---
 
 ## What AI Assistants Should and Should Not Do
 
 ### Do
-
-- Follow all conventions in this file when generating or modifying code
-- Read existing code before modifying — understand context first
-- Keep changes minimal and focused on the stated task
-- Add tests for any new agent, tool, or connector you create
+- Follow all conventions in this file
+- Read existing code before modifying it
+- Add tests for new agents, tools, and connectors
 - Update `.env.example` when adding new required environment variables
 - Commit on the designated `claude/<slug>` branch and push when done
 
 ### Do Not
-
-- Commit `.env` files or any real API keys or secrets
-- Use `any` in TypeScript without a comment explaining why
-- Introduce new dependencies without checking if an existing one covers the need
-- Push directly to `main` — always use a branch and PR
-- Delete or overwrite files without understanding their purpose
-- Add speculative features, extra configurability, or "nice to have" abstractions not requested
-
----
-
-## CI/CD
-
-GitHub Actions workflows run on every pull request to `main` and `develop`:
-
-| Workflow | Trigger | What it does |
-|---|---|---|
-| `ci.yml` | PR, push to main/develop | Lint, typecheck, unit tests |
-| `e2e.yml` | PR to main | End-to-end agent tests (needs secrets) |
-| `release.yml` | Push to main | Build, tag, publish Docker image |
-
-All checks must pass before a PR can be merged.
-
----
-
-## Getting Help
-
-- Architecture questions → check `docs/` for ADRs
-- Dependency decisions → check `docs/dependencies.md`
-- Environment setup issues → check `.env.example` comments
-- To report a bug or request a feature → open a GitHub Issue
+- Commit `.env` files or real API keys
+- Use `Any` in type annotations without a comment explaining why
+- Call `AsyncAnthropic` directly outside of `LLMClient`
+- Push directly to `main`
+- Add dependencies that duplicate existing ones
+- Add speculative features not requested by the user
 
 ---
 
